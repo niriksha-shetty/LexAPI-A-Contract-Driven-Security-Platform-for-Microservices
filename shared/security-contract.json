@@ -1,0 +1,47 @@
+{
+  "version": "1.0.0",
+  "generatedAt": "2026-09-10T17:29:04.873627+00:00",
+  "routes": [
+    {
+      "path": "/api/public/health",
+      "method": "GET",
+      "authRequired": false,
+      "roles": [],
+      "ownershipValidation": null,
+      "rateLimit": {
+        "windowMs": 60000,
+        "maxRequests": 100
+      }
+    },
+    {
+      "path": "/api/users/{userId}/profile",
+      "method": "GET",
+      "authRequired": true,
+      "roles": [
+        "user",
+        "admin"
+      ],
+      "ownershipValidation": {
+        "tokenClaim": "uid",
+        "matchParam": "userId"
+      },
+      "rateLimit": {
+        "windowMs": 60000,
+        "maxRequests": 30
+      }
+    },
+    {
+      "path": "/api/admin/system-logs",
+      "method": "GET",
+      "authRequired": true,
+      "roles": [
+        "admin"
+      ],
+      "ownershipValidation": null,
+      "rateLimit": {
+        "windowMs": 60000,
+        "maxRequests": 10
+      }
+    }
+  ]
+}

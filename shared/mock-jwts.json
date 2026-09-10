@@ -1,0 +1,36 @@
+{
+  "secret": "lexapi_super_secret_jwt_key_2026",
+  "user": {
+    "description": "Standard User (UID: usr_1001)",
+    "payload": {
+      "uid": "usr_1001",
+      "email": "alice@example.com",
+      "roles": ["user"],
+      "iat": 1725984000,
+      "exp": 1757520000
+    },
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOiJ1c3JfMTAwMSIsImVtYWlsIjoiYWxpY2VAZXhhbXBsZS5jb20iLCJyb2xlcyI6WyJ1c2VyIl0sImlhdCI6MTcyNTk4NDAwMCwiZXhwIjoxNzU3NTIwMDAwfQ.mockSignatureUser1001"
+  },
+  "admin": {
+    "description": "Administrator User (UID: adm_9999)",
+    "payload": {
+      "uid": "adm_9999",
+      "email": "admin@lexapi.internal",
+      "roles": ["admin"],
+      "iat": 1725984000,
+      "exp": 1757520000
+    },
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOiJhZG1fOTk5OSIsImVtYWlsIjoiYWRtaW5AbGV4YXBpLmludGVybmFsIiwicm9sZXMiOlsiYWRtaW4iXSwiaWF0IjoxNzI1OTg0MDAwLCJleHAiOjE3NTc1MjAwMDB9.mockSignatureAdmin9999"
+  },
+  "attacker": {
+    "description": "Unauthorized User (UID: usr_2002) attempting BOLA / ownership violation on usr_1001 profile",
+    "payload": {
+      "uid": "usr_2002",
+      "email": "bob@example.com",
+      "roles": ["user"],
+      "iat": 1725984000,
+      "exp": 1757520000
+    },
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOiJ1c3JfMjAwMiIsImVtYWlsIjoiYm9iQGV4YW1wbGUuY29tIiwicm9sZXMiOlsidXNlciJdLCJpYXQiOjE3MjU5ODQwMDAsImV4cCI6MTc1NzUyMDAwMH0.mockSignatureUser2002"
+  }
+}

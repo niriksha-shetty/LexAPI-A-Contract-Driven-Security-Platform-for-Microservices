@@ -1,0 +1,18 @@
+{
+  "name": "gateway",
+  "version": "1.0.0",
+  "description": "Contract-enforcing API Gateway for LexAPI platform",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test-gateway.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "http-proxy-middleware": "^3.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "mongodb": "^6.8.0"
+  }
+}

@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+**/node_modules/
+venv/
+.venv/
+env/
+__pycache__/
+/**/__pycache__/
+*.pyc
+
+# Build outputs
+dist/
+build/
+.vite/
+
+# Logs and databases
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+mongodb_data/
+redis_data/
+
+# Environment and sensitive configuration files
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Operating System & IDE junk
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.suo
+*.user
+
+# Temporary test fixtures
+temp_*/
+scanner/temp_*/
