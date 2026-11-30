@@ -7,10 +7,13 @@ const { createProxyMiddleware } = require('http-proxy-middleware');
 const { MongoClient } = require('mongodb');
 
 const app = express();
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 4000;
-const TARGET_SERVICE_URL = process.env.TARGET_SERVICE_URL || 'http://localhost:4001';
+const TARGET_SERVICE_URL = process.env.TARGET_SERVICE_URL || 'http://127.0.0.1:4001';
 const JWT_SECRET = process.env.JWT_SECRET || 'lexapi_super_secret_jwt_key_2026';
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017';
+const dashboardDistPath = path.join(__dirname, '../dashboard/dist');
+const dashboardIndexPath = path.join(dashboardDistPath, 'index.html');
 
 // In-Memory Caches
 let securityContract = null;
@@ -66,6 +69,11 @@ loadSecurityContract();
 app.use(cors());
 // Parse JSON for admin endpoints, but pass raw body for proxied requests
 app.use(express.json());
+
+// Render Health Check Endpoint
+app.get('/health', (req, res) => {
+  res.status(200).json({ status: 'ok' });
+});
 
 // Admin Endpoint: Get Active Security Contract
 app.get('/admin/contract', (req, res) => {
@@ -126,10 +134,38 @@ app.get('/admin/incidents/stream', (req, res) => {
 
   // Send initial keepalive comment
   res.write(': keepalive\n\n');
+  const keepaliveTimer = setInterval(() => {
+    try {
+      res.write(': keepalive\n\n');
+    } catch (err) {
+      clearInterval(keepaliveTimer);
+    }
+  }, 25000);
 
   req.on('close', () => {
+    clearInterval(keepaliveTimer);
     sseClients = sseClients.filter(c => c.id !== clientId);
   });
+});
+
+// Serve built React Dashboard static assets & SPA fallback for non-API/non-admin routes
+if (fs.existsSync(dashboardDistPath)) {
+  app.use(express.static(dashboardDistPath));
+}
+
+app.use((req, res, next) => {
+  if (
+    (req.method === 'GET' || req.method === 'HEAD') &&
+    !req.path.startsWith('/api/') &&
+    !req.path.startsWith('/admin/') &&
+    req.path !== '/api' &&
+    req.path !== '/admin' &&
+    req.path !== '/health' &&
+    fs.existsSync(dashboardIndexPath)
+  ) {
+    return res.sendFile(dashboardIndexPath);
+  }
+  next();
 });
 
 // Route Path Matching Function

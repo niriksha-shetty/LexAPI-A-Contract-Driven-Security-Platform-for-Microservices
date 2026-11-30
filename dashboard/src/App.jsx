@@ -57,10 +57,10 @@ export default function App() {
     fetchContract();
     fetchIncidents();
 
-    // Setup SSE Stream
+    // Setup SSE Stream (relative path works via Vite proxy in dev and same-origin in production)
     let eventSource = null;
     try {
-      eventSource = new EventSource('http://localhost:4000/admin/incidents/stream');
+      eventSource = new EventSource('/admin/incidents/stream');
       
       eventSource.onmessage = (event) => {
         try {
@@ -95,15 +95,29 @@ export default function App() {
     setTimeout(() => setActionMessage(''), 3000);
   };
 
+  // Mock JWTs matching shared/mock-jwts.json for interactive browser demos
+  const MOCK_USER_TOKEN = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOiJ1c3JfMTAwMSIsImVtYWlsIjoiYWxpY2VAZXhhbXBsZS5jb20iLCJyb2xlcyI6WyJ1c2VyIl0sImlhdCI6MTcyNTk4NDAwMCwiZXhwIjoxNzU3NTIwMDAwfQ.mockSignatureUser1001';
+  const MOCK_ATTACKER_TOKEN = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOiJ1c3JfMjAwMiIsImVtYWlsIjoiYm9iQGV4YW1wbGUuY29tIiwicm9sZXMiOlsidXNlciJdLCJpYXQiOjE3MjU5ODQwMDAsImV4cCI6MTc1NzUyMDAwMH0.mockSignatureUser2002';
+  const MOCK_ADMIN_TOKEN = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOiJhZG1fOTk5OSIsImVtYWlsIjoiYWRtaW5AbGV4YXBpLmludGVybmFsIiwicm9sZXMiOlsiYWRtaW4iXSwiaWF0IjoxNzI1OTg0MDAwLCJleHAiOjE3NTc1MjAwMDB9.mockSignatureAdmin9999';
+
+  // Test Authorized Request (200 OK)
+  const triggerAuthorizedRequest = async () => {
+    try {
+      const res = await fetch('/api/users/usr_1001/profile', {
+        headers: { 'Authorization': `Bearer ${MOCK_USER_TOKEN}` }
+      });
+      const data = await res.json();
+      showNotification(`Authorized Request: ${res.status} OK (${data.name || data.userId || 'Profile Loaded'})`);
+    } catch (err) {
+      showNotification('Failed to execute authorized request');
+    }
+  };
+
   // Simulate BOLA Attack
   const triggerBolaAttack = async () => {
     try {
-      const mockJwts = await fetch('/admin/contract').then(() => ({
-        token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOiJ1c3JfMjAwMiIsImVtYWlsIjoiYm9iQGV4YW1wbGUuY29tIiwicm9sZXMiOlsidXNlciJdLCJpYXQiOjE3MjU5ODQwMDAsImV4cCI6MTc1NzUyMDAwMH0.mockSignatureUser2002'
-      }));
-
       const res = await fetch('/api/users/usr_1001/profile', {
-        headers: { 'Authorization': `Bearer ${mockJwts.token}` }
+        headers: { 'Authorization': `Bearer ${MOCK_ATTACKER_TOKEN}` }
       });
       const data = await res.json();
       showNotification(`BOLA Attack Triggered! Gateway Response: ${res.status} (${data.error || 'Blocked'})`);
@@ -116,15 +130,41 @@ export default function App() {
   // Simulate Admin Privilege Escalation Attack
   const triggerAdminAttack = async () => {
     try {
-      const userToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOiJ1c3JfMTAwMSIsImVtYWlsIjoiYWxpY2VAZXhhbXBsZS5jb20iLCJyb2xlcyI6WyJ1c2VyIl0sImlhdCI6MTcyNTk4NDAwMCwiZXhwIjoxNzU3NTIwMDAwfQ.mockSignatureUser1001';
       const res = await fetch('/api/admin/system-logs', {
-        headers: { 'Authorization': `Bearer ${userToken}` }
+        headers: { 'Authorization': `Bearer ${MOCK_USER_TOKEN}` }
       });
       const data = await res.json();
       showNotification(`Admin Access Attack Triggered! Gateway Response: ${res.status} (${data.error || 'Blocked'})`);
       fetchIncidents();
     } catch (err) {
       showNotification('Failed to execute test request');
+    }
+  };
+
+  // Simulate Rate Limit Burst (429 Too Many Requests)
+  const triggerRateLimitBurst = async () => {
+    try {
+      let blockedAt = null;
+      let blockedError = null;
+      for (let i = 1; i <= 12; i++) {
+        const res = await fetch('/api/admin/system-logs', {
+          headers: { 'Authorization': `Bearer ${MOCK_ADMIN_TOKEN}` }
+        });
+        if (res.status === 429) {
+          const data = await res.json();
+          blockedAt = i;
+          blockedError = data.error || 'TOO_MANY_REQUESTS';
+          break;
+        }
+      }
+      if (blockedAt) {
+        showNotification(`Rate Limit Burst Blocked on request #${blockedAt}: 429 (${blockedError})`);
+      } else {
+        showNotification('Sent 12 burst requests; rate limit not triggered yet.');
+      }
+      fetchIncidents();
+    } catch (err) {
+      showNotification('Failed to execute rate limit burst');
     }
   };
 
@@ -142,13 +182,13 @@ export default function App() {
   const getViolationBadge = (type) => {
     switch (type) {
       case 'BOLA_VIOLATION':
-        return <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-red-500/20 text-red-400 border border-red-500/30 flex items-center gap-1"><ShieldAlert className="w-3.5 h-3.5" /> BOLA_VIOLATION</span>;
+        return <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-red-500/20 text-red-400 border border-red-500/30 flex items-center gap-1"><ShieldAlert className="w-3.5 h-3.5" /> BOLA_VIOLATION</span>;
       case 'FORBIDDEN_ROLE':
-        return <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center gap-1"><Lock className="w-3.5 h-3.5" /> FORBIDDEN_ROLE</span>;
+        return <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center gap-1"><Lock className="w-3.5 h-3.5" /> FORBIDDEN_ROLE</span>;
       case 'RATE_LIMIT_EXCEEDED':
-        return <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-orange-500/20 text-orange-400 border border-orange-500/30 flex items-center gap-1"><Activity className="w-3.5 h-3.5" /> RATE_LIMIT_EXCEEDED</span>;
+        return <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-orange-500/20 text-orange-400 border border-orange-500/30 flex items-center gap-1"><Activity className="w-3.5 h-3.5" /> RATE_LIMIT_EXCEEDED</span>;
       default:
-        return <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-purple-500/20 text-purple-300 border border-purple-500/30 flex items-center gap-1"><AlertTriangle className="w-3.5 h-3.5" /> {type}</span>;
+        return <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-purple-500/20 text-purple-300 border border-purple-500/30 flex items-center gap-1"><AlertTriangle className="w-3.5 h-3.5" /> {type}</span>;
     }
   };
 
@@ -175,6 +215,13 @@ export default function App() {
         {/* Action Controls */}
         <div className="flex flex-wrap items-center gap-3">
           <button 
+            onClick={triggerAuthorizedRequest}
+            className="px-3.5 py-2 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 rounded-xl text-xs font-medium transition flex items-center gap-1.5"
+          >
+            <CheckCircle2 className="w-4 h-4 text-emerald-400" /> Test Authorized Request
+          </button>
+
+          <button 
             onClick={triggerBolaAttack}
             className="px-3.5 py-2 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-300 rounded-xl text-xs font-medium transition flex items-center gap-1.5"
           >
@@ -186,6 +233,13 @@ export default function App() {
             className="px-3.5 py-2 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 rounded-xl text-xs font-medium transition flex items-center gap-1.5"
           >
             <Lock className="w-4 h-4 text-amber-400" /> Sim Admin Attack
+          </button>
+
+          <button 
+            onClick={triggerRateLimitBurst}
+            className="px-3.5 py-2 bg-orange-500/10 hover:bg-orange-500/20 border border-orange-500/30 text-orange-300 rounded-xl text-xs font-medium transition flex items-center gap-1.5"
+          >
+            <Activity className="w-4 h-4 text-orange-400" /> Sim Rate Limit Burst
           </button>
 
           <button 
@@ -262,7 +316,7 @@ export default function App() {
             <span className={`w-3 h-3 rounded-full ${gatewayStatus === 'online' ? 'bg-green-500 live-indicator' : 'bg-red-500'}`}></span>
             <span className="text-2xl font-bold text-white capitalize">{gatewayStatus}</span>
           </div>
-          <p className="text-xs text-gray-400 mt-1">Port 4000 (Proxy -> 4001)</p>
+          <p className="text-xs text-gray-400 mt-1">Reverse Proxy &rarr; Target Service</p>
         </div>
       </div>
 

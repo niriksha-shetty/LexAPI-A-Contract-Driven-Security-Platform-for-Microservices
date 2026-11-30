@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: lexapi
+    env: node
+    plan: free
+    buildCommand: npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TARGET_SERVICE_URL
+        value: http://127.0.0.1:4001
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGO_URI
+        sync: false
+

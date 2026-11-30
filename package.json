@@ -1,0 +1,12 @@
+{
+  "name": "lexapi",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LexAPI - Contract-Driven Security Platform for Microservices",
+  "scripts": {
+    "build": "npm install && cd gateway && npm install && cd ../target-service && npm install && cd ../dashboard && npm install --include=dev && npm run build",
+    "start": "node start.js",
+    "test": "node gateway/test-gateway.js"
+  }
+}
+
