@@ -36,11 +36,14 @@
 ```
 LexiAPI/
 ├── scanner/           # Python 3.11+ CI CLI & Security Policy Gate
-├── gateway/           # Node.js + Express Contract-Enforcing Reverse Proxy (Port 4000)
+├── gateway/           # Node.js + Express Contract-Enforcing Reverse Proxy (Port 4000) & Static UI Host
 ├── target-service/    # Node.js + Express Mock Microservice (Port 4001)
-├── dashboard/         # React + Vite + Tailwind Security Operations Dashboard (Port 3000)
+├── dashboard/         # React + Vite + Tailwind Security Operations Dashboard
 ├── shared/            # OpenAPI 3.0 specs, Security Contracts, and Mock JWTs
 ├── tests/             # End-to-End Automated Exploit & Policy Demo Runner
+├── package.json       # Unified build and start scripts
+├── start.js           # Single-process launcher for target-service + gateway
+├── render.yaml        # Free-tier Render Blueprint deployment config
 ├── docker-compose.yml # MongoDB (27017) and Redis (6379) Orchestration
 └── README.md
 ```
@@ -51,29 +54,39 @@ LexiAPI/
 
 ### Prerequisites
 - Node.js 18+ & npm
-- Python 3.11+
-- Docker & Docker Compose (Optional, for MongoDB persistence)
+- Python 3.11+ *(optional, only needed for the Python scanner and exploit runner)*
+- Docker & Docker Compose *(optional, for MongoDB persistence — falls back to in-memory storage automatically)*
 
-### Step 1: Start Infrastructure (Optional)
+### Option A: Single-Command Local Run (Production Mode)
+Build the dashboard and run the Target Service + Gateway together on one port:
+```bash
+npm run build
+npm start
+```
+Open **http://localhost:4000** in your browser to access the live Security Operations Dashboard (served directly by the Gateway).
+
+### Option B: Multi-Terminal Development Mode
+
+1. **Start Infrastructure (Optional):**
 ```bash
 docker compose up -d
 ```
 
-### Step 2: Launch Target Microservice (Port 4001)
+2. **Launch Target Microservice (Port 4001):**
 ```bash
 cd target-service
 npm install
 npm start
 ```
 
-### Step 3: Launch API Gateway (Port 4000)
+3. **Launch API Gateway (Port 4000):**
 ```bash
 cd gateway
 npm install
 npm start
 ```
 
-### Step 4: Launch Security Dashboard (Port 3000)
+4. **Launch Security Dashboard (Port 3000):**
 ```bash
 cd dashboard
 npm install
@@ -83,10 +96,34 @@ Open **http://localhost:3000** in your browser to access the live Security Opera
 
 ---
 
+## ☁️ Free Cloud Deployment (Render)
+
+LexAPI is ready for one-click free deployment on **Render** using [render.yaml](render.yaml) as a single free Web Service (serving the built React dashboard, API Gateway, and internal Target Service together with zero CORS or cross-service cold-start issues):
+
+1. Push this repository to GitHub.
+2. In the [Render Dashboard](https://dashboard.render.com/), click **New +** → **Blueprint** and select your repository.
+3. Leave `MONGO_URI` blank to use the built-in **in-memory incident store** (or provide a free MongoDB Atlas connection string for persistent logs).
+4. Click **Apply** — Render runs `npm run build`, starts `npm start`, and monitors `GET /health`.
+
+> **Note:** Render's free tier spins down services after 15 minutes of inactivity, so the first request after idle time may take ~30–50 seconds to wake up.
+
+---
+
 ## 🛡️ Live Demonstration & Evaluation
 
-### 1. Run Automated End-to-End Exploit Suite
-Execute the full attack & policy enforcement test suite:
+### 1. Interactive Browser Demo (No Setup Required)
+From the Security Operations Dashboard header, click any of the built-in simulation controls and watch the live SSE incident feed update in real time:
+- **Test Authorized Request** (`usr_1001` -> `/api/users/usr_1001/profile` -> `200 OK`)
+- **Sim BOLA Attack** (`usr_2002` -> `/api/users/usr_1001/profile` -> `403 BOLA_VIOLATION`)
+- **Sim Admin Attack** (`usr_1001` -> `/api/admin/system-logs` -> `403 FORBIDDEN_ROLE`)
+- **Sim Rate Limit Burst** (rapid requests to `/api/admin/system-logs` -> `429 RATE_LIMIT_EXCEEDED`)
+
+### 2. Run Automated End-to-End Exploit & Gateway Tests
+Execute the Gateway verification tests (Node.js) or full Python exploit suite:
+```bash
+npm test
+```
+Or run the Python exploit suite:
 ```bash
 python tests/demo-exploit-runner.py
 ```
@@ -98,7 +135,7 @@ This script demonstrates:
 - 🛡️ Rate Limit Enforcement (15 rapid requests burst -> `429 RATE_LIMIT_EXCEEDED`)
 - 📊 Incident Log Persistence (`/admin/incidents`)
 
-### 2. Run Pre-Deployment CI Security Scanner
+### 3. Run Pre-Deployment CI Security Scanner
 ```bash
 python scanner/scanner.py --repo-path target-service --openapi shared/openapi.json --sync-gateway http://localhost:4000
 ```
@@ -106,7 +143,7 @@ python scanner/scanner.py --repo-path target-service --openapi shared/openapi.js
 - Generates `shared/security-contract.json` from OpenAPI spec.
 - Hot-reloads active security rules on the running Gateway (`POST /admin/update-contract`).
 
-### 3. Run Automated Scanner Tests
+### 4. Run Automated Scanner Tests
 ```bash
 python scanner/test-scanner.py
 ```
