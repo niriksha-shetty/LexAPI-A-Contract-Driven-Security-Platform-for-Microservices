@@ -1,5 +1,7 @@
 # LexAPI - Contract-Driven Security Platform for Microservices
 
+**Live Demo:** https://lexapi.onrender.com/ *(Hosted on Render Free Tier — allow ~30–50s for initial wake-up if idle)*
+
 **LexAPI** is a contract-driven security platform for microservice architectures. It automatically scans codebases, generates security contracts from OpenAPI specifications, enforces real-time policy rules (RBAC, BOLA/IDOR protection, and Rate Limiting) at the API Gateway level, and visualizes live security incidents on a unified dashboard.
 
 ---
@@ -112,7 +114,7 @@ LexAPI is ready for one-click free deployment on **Render** using [render.yaml](
 ## 🛡️ Live Demonstration & Evaluation
 
 ### 1. Interactive Browser Demo (No Setup Required)
-From the Security Operations Dashboard header, click any of the built-in simulation controls and watch the live SSE incident feed update in real time:
+Open the live dashboard at **https://lexapi.onrender.com/** (or `http://localhost:4000` locally), click any of the built-in simulation controls in the header, and watch the live SSE incident feed update in real time:
 - **Test Authorized Request** (`usr_1001` -> `/api/users/usr_1001/profile` -> `200 OK`)
 - **Sim BOLA Attack** (`usr_2002` -> `/api/users/usr_1001/profile` -> `403 BOLA_VIOLATION`)
 - **Sim Admin Attack** (`usr_1001` -> `/api/admin/system-logs` -> `403 FORBIDDEN_ROLE`)
